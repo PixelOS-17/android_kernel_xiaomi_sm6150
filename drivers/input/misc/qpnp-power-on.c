@@ -1616,6 +1616,12 @@ static int qpnp_pon_config_parse_reset_info(struct qpnp_pon *pon,
 		return -EINVAL;
 	}
 
+	/* Holding the keys on a hung phone must not lose the ramoops log */
+	if (cfg->s2_type == PON_POWER_OFF_HARD_RESET) {
+		dev_info(pon->dev, "debug: key reset changed from hard to warm\n");
+		cfg->s2_type = PON_POWER_OFF_WARM_RESET;
+	}
+
 	return 0;
 }
 

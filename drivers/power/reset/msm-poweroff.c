@@ -320,8 +320,13 @@ static void msm_restart_prepare(const char *cmd)
 	else
 		qpnp_pon_system_pwr_off(PON_POWER_OFF_HARD_RESET);
 
-	if (in_panic) {
-		qpnp_pon_set_restart_reason(PON_RESTART_REASON_PANIC);
+	/* A panic or a failed boot service goes to recovery to read ramoops */
+	if (in_panic || (cmd != NULL &&
+			 (strstr(cmd, "-failed") || strstr(cmd, "-missing")))) {
+		pr_emerg("debug: rebooting to recovery, panic %d cmd %s\n",
+			 in_panic, cmd ? cmd : "none");
+		qpnp_pon_set_restart_reason(PON_RESTART_REASON_RECOVERY);
+		__raw_writel(0x77665502, restart_reason);
 	} else if (cmd != NULL) {
 		if (!strncmp(cmd, "bootloader", 10)) {
 			qpnp_pon_set_restart_reason(
@@ -710,8 +715,8 @@ skip_sysfs_create:
 	if (!download_mode)
 		scm_disable_sdi();
 
-	force_warm_reboot = of_property_read_bool(dev->of_node,
-						"qcom,force-warm-reboot");
+	/* A hard reset powers down DDR and loses the ramoops log */
+	force_warm_reboot = true;
 
 	return 0;
 
@@ -745,3 +750,13 @@ static int __init msm_restart_init(void)
 	return platform_driver_register(&msm_restart_driver);
 }
 pure_initcall(msm_restart_init);
+
+/* Covers resets that drop PS_HOLD without going through do_msm_restart() */
+static int __init msm_restart_keep_ram(void)
+{
+	int ret = qpnp_pon_system_pwr_off(PON_POWER_OFF_WARM_RESET);
+
+	pr_info("debug: PS_HOLD warm reset configuration returned %d\n", ret);
+	return 0;
+}
+late_initcall(msm_restart_keep_ram);
