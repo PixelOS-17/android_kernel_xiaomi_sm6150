@@ -4639,6 +4639,40 @@ out_prog_put:
 	return ret;
 }
 
+static void bpf_debug_log(int cmd, const union bpf_attr *attr, int ret)
+{
+	switch (cmd) {
+	case BPF_MAP_CREATE:
+		pr_info("bpf-debug: %s: map create type %u name %.*s: %d\n",
+			current->comm, attr->map_type, BPF_OBJ_NAME_LEN,
+			attr->map_name, ret);
+		break;
+	case BPF_PROG_LOAD:
+		pr_info("bpf-debug: %s: prog load type %u attach type %u name %.*s: %d\n",
+			current->comm, attr->prog_type,
+			attr->expected_attach_type, BPF_OBJ_NAME_LEN,
+			attr->prog_name, ret);
+		break;
+	case BPF_BTF_LOAD:
+		pr_info("bpf-debug: %s: btf load size %u: %d\n",
+			current->comm, attr->btf_size, ret);
+		break;
+	case BPF_PROG_ATTACH:
+		pr_info("bpf-debug: %s: prog attach type %u: %d\n",
+			current->comm, attr->attach_type, ret);
+		break;
+	case BPF_LINK_CREATE:
+		pr_info("bpf-debug: %s: link create type %u: %d\n",
+			current->comm, attr->link_create.attach_type, ret);
+		break;
+	case BPF_OBJ_PIN:
+		if (ret < 0)
+			pr_info("bpf-debug: %s: object pin: %d\n",
+				current->comm, ret);
+		break;
+	}
+}
+
 static int __sys_bpf(int cmd, bpfptr_t uattr, unsigned int size)
 {
 	union bpf_attr attr;
@@ -4779,6 +4813,8 @@ static int __sys_bpf(int cmd, bpfptr_t uattr, unsigned int size)
 		err = -EINVAL;
 		break;
 	}
+
+	bpf_debug_log(cmd, &attr, err);
 
 	return err;
 }
