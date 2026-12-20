@@ -121,11 +121,12 @@ endif
 obj-$(CONFIG_KSU) += kernelsu.o
 
 # KernelSU-Next is vendored into this kernel tree (drivers/kernelsu/) from
-# KernelSU-Next/KernelSU-Next legacy b933b1f7 (v3.4.0-legacy, rev-list 3029),
-# so there is no .git of its own: upstream's detection would count the kernel
-# repo's commits (and try to unshallow it). Pin the values it would compute:
-# 30000 + 3029 + 289 (legacy offset, matches the manager versionCode).
-KSU_VERSION ?= 33318
+# KernelSU-Next/KernelSU-Next legacy e5f5ec99 (v3.4.0-legacy, rev-list 3038)
+# plus PR #1786 (b917a564, +10 commits -> rev-list 3048), so there is no .git
+# of its own: upstream's detection would count the kernel repo's commits (and
+# try to unshallow it). Pin the values it would compute:
+# 30000 + 3048 + 289 (legacy offset, matches the manager versionCode).
+KSU_VERSION ?= 33337
 KSU_VERSION_TAG ?= v3.4.0-legacy
 ifdef KSU_VERSION_OVERRIDE
 KSU_VERSION := $(KSU_VERSION_OVERRIDE)
